@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS 3D - AI建模设计平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <canvas id="particle-canvas"></canvas>
+
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <i class="fas fa-cube"></i>
+                        <div class="logo-glow"></div>
+                    </div>
+                    <div class="logo-text">
+                        <span class="logo-title">NEXUS 3D</span>
+                        <span class="logo-sub">AI Design Studio</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-body">
+                <div class="panel glass-panel" id="settings-panel" style="display:none;">
+                    <div class="panel-header">
+                        <button class="back-btn" onclick="showPanel('input-panel')"><i class="fas fa-arrow-left"></i></button>
+                        <span>AI 引擎配置</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="setting-section">
+                            <div class="setting-label"><i class="fas fa-key"></i> 阿里云百炼 API Key</div>
+                            <div class="api-key-row">
+                                <div class="textarea-wrap compact">
+                                    <input type="password" id="api-key-input" class="styled-input" placeholder="输入你的阿里云百炼 API Key (sk-xxx)">
+                                    <div class="textarea-border"></div>
+                                </div>
+                                <button id="toggle-key-vis" class="icon-btn small" title="显示/隐藏">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <p class="setting-hint">使用阿里云 Tripo 3D 生成模型。前往 <a href="https://bailian.console.aliyun.com/?tab=model#/api-key" target="_blank" rel="noopener">阿里云百炼控制台</a> 获取 API Key（北京地域）</p>
+                            <button id="save-api-key" class="mecha-btn primary full-w">
+                                <span class="btn-bg"></span>
+                                <span class="btn-content"><i class="fas fa-check"></i><span>保存配置</span></span>
+                                <span class="btn-glow"></span>
+                            </button>
+                        </div>
+                        <div class="setting-section" id="ai-key-status" style="display:none;">
+                            <div class="status-badge active"><i class="fas fa-check-circle"></i> AI引擎已就绪</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel glass-panel mode-ai" id="input-panel">
+                    <div class="panel-header">
+                        <i class="fas fa-pen-nib"></i>
+                        <span>创意输入</span>
+                        <button class="icon-btn small header-action" onclick="showPanel('settings-panel')" title="阿里云百炼配置">
+                            <i class="fas fa-cog"></i>
+                        </button>
+                    </div>
+                    <div class="panel-body">
+                        <div class="mode-switch">
+                            <button class="mode-btn active" id="mode-ai" data-mode="ai">
+                                <i class="fas fa-brain"></i> Tripo AI生成
+                            </button>
+                            <button class="mode-btn" id="mode-quick" data-mode="quick">
+                                <i class="fas fa-bolt"></i> 快速预览
+                            </button>
+                            <div class="mode-slider"></div>
+                        </div>
+                        <div class="model-select" id="model-select">
+                            <label class="ctrl-label"><i class="fas fa-microchip"></i> 模型</label>
+                            <select id="ai-model-choice" class="neon-select">
+                                <option value="Tripo/Tripo-P1.0">Tripo P1.0（快速）</option>
+                                <option value="Tripo/Tripo-H3.1">Tripo H3.1（高精度）</option>
+                            </select>
+                        </div>
+                        <div class="textarea-wrap">
+                            <textarea id="idea-input" placeholder="描述你想要的3D物体...&#10;&#10;例如：一个现代简约风格的圆形花瓶" rows="5"></textarea>
+                            <div class="textarea-border"></div>
+                        </div>
+                        <div class="quick-tags">
+                            <span class="tag-label">快速示例</span>
+                            <div class="tags">
+                                <button class="glow-tag" data-text="一个圆形的花瓶"><i class="fas fa-seedling"></i> 花瓶</button>
+                                <button class="glow-tag" data-text="现代简约风格的桌子"><i class="fas fa-chair"></i> 桌子</button>
+                                <button class="glow-tag" data-text="一把舒适的椅子"><i class="fas fa-couch"></i> 椅子</button>
+                                <button class="glow-tag" data-text="一栋现代别墅"><i class="fas fa-house"></i> 房子</button>
+                                <button class="glow-tag" data-text="一部智能手机"><i class="fas fa-mobile-alt"></i> 手机</button>
+                                <button class="glow-tag" data-text="一辆跑车"><i class="fas fa-car"></i> 汽车</button>
+                                <button class="glow-tag" data-text="一架客机"><i class="fas fa-plane"></i> 飞机</button>
+                                <button class="glow-tag" data-text="一把吉他"><i class="fas fa-guitar"></i> 吉他</button>
+                            </div>
+                        </div>
+                        <button id="analyze-btn" class="mecha-btn primary full-w">
+                            <span class="btn-bg"></span>
+                            <span class="btn-content">
+                                <i class="fas fa-bolt"></i>
+                                <span>开始设计</span>
+                            </span>
+                            <span class="btn-glow"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel glass-panel" id="designs-panel" style="display:none;">
+                    <div class="panel-header">
+                        <button class="back-btn" onclick="showPanel('input-panel')"><i class="fas fa-arrow-left"></i></button>
+                        <i class="fas fa-layer-group"></i>
+                        <span>设计方案</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="designs-list" id="designs-list"></div>
+                    </div>
+                </div>
+
+                <div class="panel glass-panel" id="info-panel" style="display:none;">
+                    <div class="panel-header">
+                        <button class="back-btn" onclick="showPanel('designs-panel')"><i class="fas fa-arrow-left"></i></button>
+                        <i class="fas fa-info-circle"></i>
+                        <span>模型信息</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="info-label">顶点数</span>
+                                <span class="info-value" id="vertex-count">--</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">面数</span>
+                                <span class="info-value" id="face-count">--</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">风格</span>
+                                <span class="info-value" id="design-style">--</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">类型</span>
+                                <span class="info-value" id="design-type">--</span>
+                            </div>
+                        </div>
+                        <div id="ai-model-section" style="display:none;">
+                            <div class="ai-model-preview">
+                                <img id="ai-thumbnail" src="" alt="AI模型预览">
+                            </div>
+                            <div class="ai-download-row">
+                                <button id="download-glb-btn" class="mecha-btn primary full-w">
+                                    <span class="btn-bg"></span>
+                                    <span class="btn-content"><i class="fas fa-download"></i><span>下载 GLB</span></span>
+                                    <span class="btn-glow"></span>
+                                </button>
+                                <button id="download-obj-btn" class="mecha-btn secondary full-w">
+                                    <span class="btn-bg"></span>
+                                    <span class="btn-content"><i class="fas fa-file-export"></i><span>下载 OBJ</span></span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="action-row" id="local-model-section">
+                            <button id="regenerate-btn" class="mecha-btn secondary full-w">
+                                <span class="btn-bg"></span>
+                                <span class="btn-content"><i class="fas fa-sync-alt"></i><span>重新生成</span></span>
+                            </button>
+                            <button id="export-obj-btn" class="mecha-btn primary full-w">
+                                <span class="btn-bg"></span>
+                                <span class="btn-content"><i class="fas fa-file-export"></i><span>导出OBJ</span></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="main-area">
+            <div class="top-bar glass-bar">
+                <div class="top-bar-left">
+                    <button class="icon-btn" id="toggle-sidebar" title="切换侧栏">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="breadcrumb">
+                        <span class="bc-item active" id="bc-step1"><i class="fas fa-lightbulb"></i> 创意</span>
+                        <i class="fas fa-chevron-right bc-sep"></i>
+                        <span class="bc-item" id="bc-step2"><i class="fas fa-palette"></i> 方案</span>
+                        <i class="fas fa-chevron-right bc-sep"></i>
+                        <span class="bc-item" id="bc-step3"><i class="fas fa-cube"></i> 模型</span>
+                    </div>
+                </div>
+                <div class="top-bar-right">
+                    <div class="ai-status-chip" id="ai-status-chip">
+                        <i class="fas fa-brain"></i>
+                        <span id="ai-status-text">百炼AI未配置</span>
+                    </div>
+                    <div class="status-indicator" id="status-indicator">
+                        <span class="status-dot"></span>
+                        <span class="status-text">就绪</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="canvas-area" id="canvas-area">
+                <div id="threejs-container" class="threejs-container"></div>
+                <div class="canvas-empty" id="canvas-empty">
+                    <div class="empty-icon">
+                        <i class="fas fa-cube"></i>
+                        <div class="empty-rings">
+                            <div class="ring ring-1"></div>
+                            <div class="ring ring-2"></div>
+                            <div class="ring ring-3"></div>
+                        </div>
+                    </div>
+                    <p class="empty-title">NEXUS 3D 建模引擎</p>
+                    <p class="empty-desc">在左侧输入你的创意，AI将为你生成精确的3D模型</p>
+                </div>
+                <div class="canvas-back-bar" id="canvas-back-bar" style="display:none;">
+                    <button class="back-canvas-btn" id="back-to-designs" title="返回方案选择">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>返回方案</span>
+                    </button>
+                    <button class="back-canvas-btn" id="back-to-input" title="返回创意输入">
+                        <i class="fas fa-home"></i>
+                        <span>返回首页</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bottom-bar glass-bar" id="bottom-bar" style="display:none;">
+                <div class="ctrl-group">
+                    <label class="ctrl-label"><i class="fas fa-redo"></i> 旋转</label>
+                    <input type="range" class="neon-range" id="rotation-speed" min="0" max="100" value="30">
+                </div>
+                <div class="ctrl-divider"></div>
+                <div class="ctrl-group">
+                    <label class="ctrl-label"><i class="fas fa-vector-square"></i> 线框</label>
+                    <label class="mecha-toggle">
+                        <input type="checkbox" id="wireframe-toggle">
+                        <span class="toggle-track">
+                            <span class="toggle-thumb"></span>
+                        </span>
+                    </label>
+                </div>
+                <div class="ctrl-divider"></div>
+                <div class="ctrl-group">
+                    <label class="ctrl-label"><i class="fas fa-palette"></i> 材质</label>
+                    <div class="color-presets" id="color-presets">
+                        <button class="color-dot active" data-color="#00d4ff" style="background:#00d4ff;" title="极光蓝"></button>
+                        <button class="color-dot" data-color="#7c3aed" style="background:#7c3aed;" title="电光紫"></button>
+                        <button class="color-dot" data-color="#10b981" style="background:#10b981;" title="翡翠绿"></button>
+                        <button class="color-dot" data-color="#f59e0b" style="background:#f59e0b;" title="琥珀金"></button>
+                        <button class="color-dot" data-color="#ef4444" style="background:#ef4444;" title="烈焰红"></button>
+                        <button class="color-dot" data-color="#ec4899" style="background:#ec4899;" title="霓虹粉"></button>
+                    </div>
+                </div>
+                <div class="ctrl-divider"></div>
+                <div class="ctrl-group">
+                    <label class="ctrl-label"><i class="fas fa-sun"></i> 光照</label>
+                    <input type="range" class="neon-range" id="light-intensity" min="20" max="100" value="60">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-box glass-panel">
+            <div class="hex-spinner">
+                <div class="hex-ring"></div>
+                <div class="hex-ring"></div>
+                <div class="hex-ring"></div>
+                <i class="fas fa-cube hex-icon"></i>
+            </div>
+            <p class="loading-title" id="loading-title">AI 正在分析中</p>
+            <p class="loading-desc" id="loading-text">解析创意构思...</p>
+            <div class="loading-bar">
+                <div class="loading-bar-fill" id="loading-bar-fill"></div>
+            </div>
+            <button class="mecha-btn secondary loading-cancel" id="loading-cancel" style="display:none;">
+                <span class="btn-bg"></span>
+                <span class="btn-content"><i class="fas fa-times"></i><span>取消</span></span>
+            </button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script src="three-viewer.js"></script>
+</body>
+</html>
